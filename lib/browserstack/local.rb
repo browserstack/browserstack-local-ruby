@@ -148,7 +148,8 @@ class Local
 
   def start_command(redact = false)
     key = redact && !@key.to_s.empty? ? "[REDACTED]" : @key
-    cmd = "#{@binary_path} -d start -logFile '#{@logfile}' #{@folder_flag} #{key} #{@folder_path} #{@force_local_flag}"
+    key_arg = key.to_s.empty? ? "" : "--key #{key}"
+    cmd = "#{@binary_path} -d start -logFile '#{@logfile}' #{key_arg} #{@folder_flag} #{@folder_path} #{@force_local_flag}"
     cmd += " -localIdentifier #{@local_identifier_flag}" if @local_identifier_flag
     cmd += " #{@only_flag} #{@only_automate_flag}"
     cmd += " -proxyHost #{@proxy_host}" if @proxy_host
@@ -159,8 +160,18 @@ class Local
     cmd.strip
   end
 
+  # Pass the access key with the explicit --key flag (same as the Node and Java
+  # bindings) rather than as a bare positional argument. The binary and its
+  # log/telemetry sanitizers recognise --key and mask its value; a bare
+  # positional key is not recognised as a secret. --key and the key are kept as
+  # separate argv elements: the --key=VALUE form is not masked.
+  def key_args
+    @key.to_s.empty? ? [] : ["--key", @key]
+  end
+  private :key_args
+
   def start_command_args
-    args = [@binary_path, "-d", "start", "-logFile", @logfile, @key, @folder_flag, @folder_path, @force_local_flag]
+    args = [@binary_path, "-d", "start", "-logFile", @logfile, *key_args, @folder_flag, @folder_path, @force_local_flag]
     args += ["-localIdentifier", @local_identifier_flag] if @local_identifier_flag
     args += [@only_flag, @only_automate_flag]
     args += ["-proxyHost", @proxy_host] if @proxy_host
