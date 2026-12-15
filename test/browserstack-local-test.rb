@@ -123,6 +123,41 @@ class BrowserStackLocalTest < Minitest::Test
     assert_match /MY_SECRET_ACCESS_KEY/, bs.start_command
   end
 
+  # The key must be passed with the explicit --key flag, never as a bare
+  # positional argument, so the binary and its sanitizers recognise it.
+  def test_start_command_args_pass_key_with_key_flag
+    bs = BrowserStack::Local.new("MY_SECRET_ACCESS_KEY")
+    args = bs.start_command_args
+    args.pop # spawn options hash
+    idx = args.index("--key")
+    refute_nil idx
+    assert_equal "MY_SECRET_ACCESS_KEY", args[idx + 1]
+    assert_equal 1, args.count("MY_SECRET_ACCESS_KEY")
+    assert_equal ["-d", "start", "-logFile"], args[0, 3]
+  end
+
+  def test_start_command_args_pass_key_with_key_flag_in_folder_mode
+    bs = BrowserStack::Local.new("MY_SECRET_ACCESS_KEY")
+    bs.add_args("f", "/my/awesome folder")
+    args = bs.start_command_args
+    args.pop # spawn options hash
+    idx = args.index("--key")
+    assert_equal ["--key", "MY_SECRET_ACCESS_KEY", "-f", "/my/awesome folder"], args[idx, 4]
+  end
+
+  def test_start_command_args_omit_key_flag_when_key_is_empty
+    bs = BrowserStack::Local.new("")
+    args = bs.start_command_args
+    args.pop # spawn options hash
+    refute_includes args, "--key"
+  end
+
+  def test_start_command_passes_key_with_key_flag
+    bs = BrowserStack::Local.new("MY_SECRET_ACCESS_KEY")
+    assert_match /\-\-key MY_SECRET_ACCESS_KEY/, bs.start_command
+    assert_match /\-\-key \[REDACTED\]/, bs.command
+  end
+
   # Regression for CWE-312: default object inspection must not dump the key.
   def test_inspect_redacts_access_key
     bs = BrowserStack::Local.new("MY_SECRET_ACCESS_KEY")
